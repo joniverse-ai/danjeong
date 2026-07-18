@@ -1065,6 +1065,42 @@ button { font-family: inherit; }
 }
 .modal-info .btn-block:hover { opacity: 0.9; }
 
+/* Inquiry form */
+.inquiry-title {
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+}
+.inquiry-form input,
+.inquiry-form textarea {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 14px;
+  background: #fff;
+  color: var(--text);
+  transition: border-color 0.2s;
+}
+.inquiry-form input:focus,
+.inquiry-form textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.inquiry-form textarea { resize: vertical; }
+.inquiry-form .btn-block { margin-top: 4px; }
+.inquiry-success {
+  text-align: center;
+  padding: 24px 0;
+  color: var(--accent);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
 /* Modal - notice layout */
 .modal-notice {
   padding: 48px 48px 40px;

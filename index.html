@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>단정 · Danjeong — 답례의 마음을 담는 티·커피 페어링</title>
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
 
@@ -299,6 +300,12 @@
 
   <script>
   (function () {
+    /* ── Supabase init ── */
+    var supabase = window.supabase.createClient(
+      'https://ntfalfubipeehucwmysx.supabase.co',
+      'sb_publishable_CcuU5Nssn6zAuay6lOn9HA_4_eiWNq8'
+    );
+
     /* ── Smooth scroll for nav links ── */
     document.querySelectorAll('a[href^="#"]').forEach(function (a) {
       a.addEventListener('click', function (e) {
@@ -499,10 +506,53 @@
             '<h5 class="info-table-label">세트 정보</h5>' +
             '<table class="info-table"><tr><th>구분</th><th>구성수</th><th>총중량</th><th>보관</th><th>유통기한</th></tr>' +
             '<tr><td>' + p.table.join('</td><td>') + '</td></tr></table>' +
-            '<button class="btn btn-block">주문 문의</button>' +
+            '<button class="btn btn-block inquiry-toggle" type="button">주문 문의</button>' +
+            '<form class="inquiry-form" style="display:none;" data-product="' + p.name + '">' +
+              '<h4 class="inquiry-title">주문 문의</h4>' +
+              '<input type="text" name="company" placeholder="회사명 *" required>' +
+              '<input type="text" name="name" placeholder="담당자명 *" required>' +
+              '<input type="email" name="email" placeholder="이메일 *" required>' +
+              '<input type="tel" name="phone" placeholder="연락처">' +
+              '<input type="number" name="quantity" placeholder="희망 수량 (세트)" min="1">' +
+              '<textarea name="message" placeholder="요청사항 (맞춤 포장, 납기일 등)" rows="3"></textarea>' +
+              '<button type="submit" class="btn btn-block">문의 보내기</button>' +
+            '</form>' +
           '</div>' +
         '</div>' +
         '<div class="modal-story"><p>"' + p.story + '"</p></div>';
+
+      var toggleBtn = modalBody.querySelector('.inquiry-toggle');
+      var form = modalBody.querySelector('.inquiry-form');
+      toggleBtn.addEventListener('click', function () {
+        toggleBtn.style.display = 'none';
+        form.style.display = 'block';
+        form.querySelector('[name="company"]').focus();
+      });
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var btn = form.querySelector('[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = '전송 중...';
+        supabase.from('inquiries').insert({
+          product_name: form.dataset.product,
+          company: form.company.value,
+          name: form.name.value,
+          email: form.email.value,
+          phone: form.phone.value || null,
+          quantity: form.quantity.value ? Number(form.quantity.value) : null,
+          message: form.message.value || null
+        }).then(function (res) {
+          if (res.error) {
+            alert('전송에 실패했습니다. 다시 시도해 주세요.');
+            btn.disabled = false;
+            btn.textContent = '문의 보내기';
+          } else {
+            form.innerHTML = '<div class="inquiry-success"><p>문의가 접수되었습니다.</p><p>빠른 시일 내 답변드리겠습니다.</p></div>';
+          }
+        });
+      });
+
       modal.classList.add('active');
       document.body.style.overflow = 'hidden';
     }
