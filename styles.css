@@ -1163,6 +1163,115 @@ button { font-family: inherit; }
   line-height: 1.8;
 }
 
+/* ── Auth modal ── */
+.auth-form-wrap {
+  padding: 48px 36px 40px;
+}
+.auth-form-wrap h2 {
+  font-family: var(--serif);
+  font-size: 24px;
+  font-weight: 400;
+  text-align: center;
+  margin-bottom: 28px;
+}
+.auth-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  margin-top: 12px;
+}
+.auth-label:first-of-type { margin-top: 0; }
+.auth-form-wrap input {
+  display: block;
+  width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-family: var(--sans);
+  font-size: 14px;
+  background: #fff;
+  color: var(--text);
+  transition: border-color 0.2s;
+}
+.auth-form-wrap input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.auth-form-wrap input:disabled {
+  background: var(--bg-alt);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.auth-form-wrap .btn-block {
+  margin-top: 8px;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  font-size: 15px;
+  font-family: var(--sans);
+  padding: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.auth-msg {
+  text-align: center;
+  font-size: 13px;
+  margin-top: 12px;
+  min-height: 20px;
+}
+.auth-msg.error { color: #c0392b; }
+.auth-msg.success { color: var(--accent); }
+.auth-switch {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.auth-switch a {
+  color: var(--accent);
+  font-weight: 500;
+}
+.auth-switch a:hover { text-decoration: underline; }
+.btn-logout {
+  margin-top: 20px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 14px;
+  padding: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.btn-logout:hover { color: var(--text); border-color: var(--text); opacity: 1; }
+.mypage-loading {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 40px 0;
+}
+.inquiry-history-title {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 400;
+  margin: 28px 0 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.inquiry-history-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.inquiry-product { color: var(--text); }
+.inquiry-date { color: var(--text-muted); font-size: 13px; }
+
 /* ── Responsive ── */
 @media (max-width: 1024px) {
   .benefit-grid { grid-template-columns: repeat(2, 1fr); }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>단정 · Danjeong — 답례의 마음을 담는 티·커피 페어링</title>
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
@@ -24,7 +24,7 @@
       </a>
       <div class="nav-right">
         <button class="nav-util" id="lang-toggle">EN / KR</button>
-        <a href="#" class="nav-util">Log in</a>
+        <button class="nav-util" id="auth-btn">Log in</button>
         <a href="https://www.instagram.com/" class="nav-icon" aria-label="Instagram">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="20" rx="5"/>
@@ -270,6 +270,16 @@
     </div>
   </section>
 
+  <!-- Auth Modal -->
+  <div class="modal-overlay" id="auth-modal">
+    <div class="modal-content" style="max-width:420px;">
+      <button class="modal-close" id="auth-close" aria-label="닫기">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+      <div class="auth-body" id="auth-body"></div>
+    </div>
+  </div>
+
   <!-- Product Modal -->
   <div class="modal-overlay" id="product-modal">
     <div class="modal-content">
@@ -308,8 +318,10 @@
 
     /* ── Smooth scroll for nav links ── */
     document.querySelectorAll('a[href^="#"]').forEach(function (a) {
+      var href = a.getAttribute('href');
+      if (a.id === 'auth-btn' || href === '#') return;
       a.addEventListener('click', function (e) {
-        var target = document.querySelector(a.getAttribute('href'));
+        var target = document.querySelector(href);
         if (target) {
           e.preventDefault();
           var offset = document.querySelector('.site-header').offsetHeight;
@@ -534,7 +546,7 @@
         var btn = form.querySelector('[type="submit"]');
         btn.disabled = true;
         btn.textContent = '전송 중...';
-        supabase.from('inquiries').insert({
+        var inquiry = {
           product_name: form.dataset.product,
           company: form.company.value,
           name: form.name.value,
@@ -542,7 +554,9 @@
           phone: form.phone.value || null,
           quantity: form.quantity.value ? Number(form.quantity.value) : null,
           message: form.message.value || null
-        }).then(function (res) {
+        };
+        if (currentUser) inquiry.user_id = currentUser.id;
+        supabase.from('inquiries').insert(inquiry).then(function (res) {
           if (res.error) {
             alert('전송에 실패했습니다. 다시 시도해 주세요.');
             btn.disabled = false;
@@ -707,6 +721,218 @@
         modal.classList.add('active');
         document.body.style.overflow = 'hidden';
       });
+    });
+
+    /* ── Auth system ── */
+    var authModal = document.getElementById('auth-modal');
+    var authBody = document.getElementById('auth-body');
+    var authBtn = document.getElementById('auth-btn');
+    var authClose = document.getElementById('auth-close');
+    var currentUser = null;
+
+    function openAuthModal() {
+      authModal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeAuthModal() {
+      authModal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    authClose.addEventListener('click', closeAuthModal);
+    authModal.addEventListener('click', function (e) {
+      if (e.target === authModal) closeAuthModal();
+    });
+
+    function showLogin() {
+      authBody.innerHTML =
+        '<div class="auth-form-wrap">' +
+          '<h2>로그인</h2>' +
+          '<form id="login-form">' +
+            '<input type="email" name="email" placeholder="이메일" required>' +
+            '<input type="password" name="password" placeholder="비밀번호" required>' +
+            '<button type="submit" class="btn btn-block">로그인</button>' +
+            '<div class="auth-msg" id="auth-msg"></div>' +
+          '</form>' +
+          '<div class="auth-switch">계정이 없으신가요? <a href="#" id="go-signup">회원가입</a></div>' +
+        '</div>';
+      document.getElementById('go-signup').addEventListener('click', function (e) { e.preventDefault(); showSignup(); });
+      document.getElementById('login-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var form = e.target;
+        var msg = document.getElementById('auth-msg');
+        var btn = form.querySelector('[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = '로그인 중...';
+        supabase.auth.signInWithPassword({
+          email: form.email.value,
+          password: form.password.value
+        }).then(function (res) {
+          if (res.error) {
+            msg.textContent = res.error.message === 'Invalid login credentials' ? '이메일 또는 비밀번호가 올바르지 않습니다.' : res.error.message;
+            msg.className = 'auth-msg error';
+            btn.disabled = false;
+            btn.textContent = '로그인';
+          } else {
+            updateAuthUI(res.data.user);
+            closeAuthModal();
+          }
+        });
+      });
+    }
+
+    function showSignup() {
+      authBody.innerHTML =
+        '<div class="auth-form-wrap">' +
+          '<h2>회원가입</h2>' +
+          '<form id="signup-form">' +
+            '<input type="text" name="company" placeholder="회사명">' +
+            '<input type="text" name="name" placeholder="이름 *" required>' +
+            '<input type="email" name="email" placeholder="이메일 *" required>' +
+            '<input type="tel" name="phone" placeholder="연락처">' +
+            '<input type="password" name="password" placeholder="비밀번호 (6자 이상) *" required minlength="6">' +
+            '<button type="submit" class="btn btn-block">회원가입</button>' +
+            '<div class="auth-msg" id="auth-msg"></div>' +
+          '</form>' +
+          '<div class="auth-switch">이미 계정이 있으신가요? <a href="#" id="go-login">로그인</a></div>' +
+        '</div>';
+      document.getElementById('go-login').addEventListener('click', function (e) { e.preventDefault(); showLogin(); });
+      document.getElementById('signup-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var form = e.target;
+        var msg = document.getElementById('auth-msg');
+        var btn = form.querySelector('[type="submit"]');
+        btn.disabled = true;
+        btn.textContent = '가입 중...';
+        supabase.auth.signUp({
+          email: form.email.value,
+          password: form.password.value
+        }).then(function (res) {
+          if (res.error) {
+            msg.textContent = res.error.message;
+            msg.className = 'auth-msg error';
+            btn.disabled = false;
+            btn.textContent = '회원가입';
+          } else {
+            supabase.from('profiles').update({
+              company: form.company.value || null,
+              name: form.name.value,
+              phone: form.phone.value || null
+            }).eq('id', res.data.user.id).then(function () {
+              if (res.data.session) {
+                updateAuthUI(res.data.user);
+                closeAuthModal();
+              } else {
+                msg.textContent = '가입 확인 이메일을 발송했습니다. 이메일을 확인해주세요.';
+                msg.className = 'auth-msg success';
+                btn.style.display = 'none';
+              }
+            });
+          }
+        });
+      });
+    }
+
+    function showMypage() {
+      authBody.innerHTML =
+        '<div class="auth-form-wrap">' +
+          '<h2>마이페이지</h2>' +
+          '<div class="mypage-loading">불러오는 중...</div>' +
+        '</div>';
+      openAuthModal();
+      supabase.from('profiles').select('*').eq('id', currentUser.id).single().then(function (res) {
+        var p = res.data || {};
+        authBody.innerHTML =
+          '<div class="auth-form-wrap">' +
+            '<h2>마이페이지</h2>' +
+            '<form id="mypage-form">' +
+              '<label class="auth-label">이메일</label>' +
+              '<input type="email" value="' + (currentUser.email || '') + '" disabled>' +
+              '<label class="auth-label">회사명</label>' +
+              '<input type="text" name="company" value="' + (p.company || '') + '" placeholder="회사명">' +
+              '<label class="auth-label">이름</label>' +
+              '<input type="text" name="name" value="' + (p.name || '') + '" placeholder="이름">' +
+              '<label class="auth-label">연락처</label>' +
+              '<input type="tel" name="phone" value="' + (p.phone || '') + '" placeholder="연락처">' +
+              '<button type="submit" class="btn btn-block">저장</button>' +
+              '<div class="auth-msg" id="auth-msg"></div>' +
+            '</form>' +
+            '<div class="mypage-inquiries" id="mypage-inquiries"></div>' +
+            '<button class="btn btn-block btn-logout" id="logout-btn" type="button">로그아웃</button>' +
+          '</div>';
+        document.getElementById('mypage-form').addEventListener('submit', function (e) {
+          e.preventDefault();
+          var form = e.target;
+          var msg = document.getElementById('auth-msg');
+          var btn = form.querySelector('[type="submit"]');
+          btn.disabled = true;
+          btn.textContent = '저장 중...';
+          supabase.from('profiles').update({
+            company: form.company.value || null,
+            name: form.name.value || null,
+            phone: form.phone.value || null
+          }).eq('id', currentUser.id).then(function (res) {
+            if (res.error) {
+              msg.textContent = '저장에 실패했습니다.';
+              msg.className = 'auth-msg error';
+            } else {
+              msg.textContent = '저장되었습니다.';
+              msg.className = 'auth-msg success';
+            }
+            btn.disabled = false;
+            btn.textContent = '저장';
+          });
+        });
+        document.getElementById('logout-btn').addEventListener('click', function () {
+          supabase.auth.signOut().then(function () {
+            currentUser = null;
+            updateAuthUI(null);
+            closeAuthModal();
+          });
+        });
+        supabase.from('inquiries').select('*').eq('user_id', currentUser.id).order('created_at', { ascending: false }).then(function (res) {
+          var box = document.getElementById('mypage-inquiries');
+          if (res.data && res.data.length > 0) {
+            box.innerHTML = '<h3 class="inquiry-history-title">문의 내역</h3>' +
+              res.data.map(function (q) {
+                return '<div class="inquiry-history-item">' +
+                  '<span class="inquiry-product">' + q.product_name + '</span>' +
+                  '<span class="inquiry-date">' + new Date(q.created_at).toLocaleDateString('ko-KR') + '</span>' +
+                '</div>';
+              }).join('');
+          }
+        });
+      });
+    }
+
+    function updateAuthUI(user) {
+      currentUser = user;
+      if (user) {
+        authBtn.textContent = 'My page';
+        authBtn.onclick = function (e) { e.preventDefault(); showMypage(); };
+      } else {
+        authBtn.textContent = 'Log in';
+        authBtn.onclick = function (e) { e.preventDefault(); showLogin(); openAuthModal(); };
+      }
+    }
+
+    authBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (currentUser) {
+        showMypage();
+      } else {
+        showLogin();
+        openAuthModal();
+      }
+    });
+
+    supabase.auth.getSession().then(function (res) {
+      if (res.data.session) {
+        updateAuthUI(res.data.session.user);
+      }
+    });
+
+    supabase.auth.onAuthStateChange(function (event, session) {
+      updateAuthUI(session ? session.user : null);
     });
 
     /* ── Header shrink on scroll ── */
