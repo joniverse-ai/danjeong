@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>단정 · Danjeong — 답례의 마음을 담는 티·커피 페어링</title>
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
@@ -23,20 +23,26 @@
         <span class="logo-text">Danjeong</span>
       </a>
       <div class="nav-right">
-        <button class="nav-util" id="lang-toggle">EN / KR</button>
+        <div class="lang-dropdown">
+          <button class="nav-util" id="lang-toggle">Language</button>
+          <div class="lang-menu" id="lang-menu">
+            <button class="lang-option active" data-lang="kr">KR</button>
+            <button class="lang-option" data-lang="en">EN</button>
+          </div>
+        </div>
         <button class="nav-util" id="auth-btn">Log in</button>
-        <a href="https://www.instagram.com/" class="nav-icon" aria-label="Instagram">
+        <button class="nav-icon" id="sns-instagram" aria-label="Instagram">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <rect x="2" y="2" width="20" height="20" rx="5"/>
             <circle cx="12" cy="12" r="5"/>
             <circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>
           </svg>
-        </a>
-        <a href="https://pf.kakao.com/" class="nav-icon" aria-label="KakaoTalk">
+        </button>
+        <button class="nav-icon" id="sns-kakao" aria-label="KakaoTalk">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12 3C6.48 3 2 6.58 2 10.94c0 2.8 1.86 5.27 4.66 6.67-.15.53-.96 3.4-.99 3.62 0 0-.02.17.09.23.11.07.23.03.23.03.31-.04 3.56-2.33 4.11-2.72.6.09 1.23.13 1.9.13 5.52 0 10-3.58 10-7.96C22 6.58 17.52 3 12 3z"/>
           </svg>
-        </a>
+        </button>
         <div class="search-box">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="11" cy="11" r="7"/>
@@ -440,7 +446,7 @@
       var cards = grid.querySelectorAll('.product-card');
       var totalPages = Math.ceil(cards.length / VISIBLE);
       if (totalPages <= 1) { productPage = 0; }
-      else { productPage = ((p % totalPages) + totalPages) % totalPages; }
+      else { productPage = Math.max(0, Math.min(p, totalPages - 1)); }
       updateSlide();
     }
 
@@ -458,14 +464,21 @@
       });
       prevBtn.style.display = totalPages <= 1 ? 'none' : '';
       nextBtn.style.display = totalPages <= 1 ? 'none' : '';
+      prevBtn.disabled = productPage === 0;
+      nextBtn.disabled = productPage >= totalPages - 1;
     }
 
+    var autoDir = 1;
     function startProductAuto() {
       clearInterval(productTimer);
       var cards = grid.querySelectorAll('.product-card');
       var totalPages = Math.ceil(cards.length / VISIBLE);
       if (totalPages > 1) {
-        productTimer = setInterval(function () { goToPage(productPage + 1); }, 4000);
+        productTimer = setInterval(function () {
+          if (productPage >= totalPages - 1) autoDir = -1;
+          if (productPage <= 0) autoDir = 1;
+          goToPage(productPage + autoDir);
+        }, 4000);
       }
     }
     function resetProductAuto() { clearInterval(productTimer); startProductAuto(); }
@@ -933,6 +946,64 @@
 
     supabase.auth.onAuthStateChange(function (event, session) {
       updateAuthUI(session ? session.user : null);
+    });
+
+    /* ── Language dropdown ── */
+    var langToggle = document.getElementById('lang-toggle');
+    var langMenu = document.getElementById('lang-menu');
+    langToggle.addEventListener('click', function (e) {
+      e.stopPropagation();
+      langMenu.classList.toggle('open');
+    });
+    document.addEventListener('click', function () {
+      langMenu.classList.remove('open');
+    });
+    langMenu.querySelectorAll('.lang-option').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        langMenu.querySelectorAll('.lang-option').forEach(function (b) { b.classList.remove('active'); });
+        btn.classList.add('active');
+        langMenu.classList.remove('open');
+      });
+    });
+
+    /* ── SNS modals ── */
+    document.getElementById('sns-instagram').addEventListener('click', function () {
+      modalBody.innerHTML =
+        '<div class="modal-notice">' +
+          '<div class="sns-modal-icon">' +
+            '<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+              '<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="5"/><circle cx="17.5" cy="6.5" r="1.2" fill="var(--accent)" stroke="none"/>' +
+            '</svg>' +
+          '</div>' +
+          '<h2 style="text-align:center;">Instagram</h2>' +
+          '<div class="modal-notice-body" style="text-align:center;">' +
+            '<p>단정의 인스타그램에서 새로운 소식과<br>티·커피 페어링 이야기를 만나보세요.</p>' +
+            '<p><strong>@danjeong_official</strong></p>' +
+            '<a href="https://www.instagram.com/" target="_blank" rel="noopener" class="btn btn-block" style="margin-top:20px;background:var(--accent);color:#fff;border-radius:6px;text-transform:none;letter-spacing:0;">인스타그램 바로가기</a>' +
+          '</div>' +
+        '</div>';
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    });
+
+    document.getElementById('sns-kakao').addEventListener('click', function () {
+      modalBody.innerHTML =
+        '<div class="modal-notice">' +
+          '<div class="sns-modal-icon">' +
+            '<svg width="48" height="48" viewBox="0 0 24 24" fill="var(--accent)">' +
+              '<path d="M12 3C6.48 3 2 6.58 2 10.94c0 2.8 1.86 5.27 4.66 6.67-.15.53-.96 3.4-.99 3.62 0 0-.02.17.09.23.11.07.23.03.23.03.31-.04 3.56-2.33 4.11-2.72.6.09 1.23.13 1.9.13 5.52 0 10-3.58 10-7.96C22 6.58 17.52 3 12 3z"/>' +
+            '</svg>' +
+          '</div>' +
+          '<h2 style="text-align:center;">KakaoTalk</h2>' +
+          '<div class="modal-notice-body" style="text-align:center;">' +
+            '<p>카카오톡 채널을 추가하시면<br>1:1 상담과 신제품 알림을 받으실 수 있습니다.</p>' +
+            '<p><strong>단정 Danjeong</strong></p>' +
+            '<a href="https://pf.kakao.com/" target="_blank" rel="noopener" class="btn btn-block" style="margin-top:20px;background:var(--accent);color:#fff;border-radius:6px;text-transform:none;letter-spacing:0;">카카오톡 채널 바로가기</a>' +
+          '</div>' +
+        '</div>';
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
     });
 
     /* ── Header shrink on scroll ── */
